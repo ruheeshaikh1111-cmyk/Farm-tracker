@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farm Tracker - Track Your Farm Activities & Weather</title>
+    <meta name="description" content="Farm Tracker helps farmers track farm activities, inventory, weather, and get safety tips. Free and easy to use.">
+    
+    <style>
+        body { font-family: Arial; background:#f2f7f5; margin: 20px; }
+        h1, h2 { color: green; }
+        .section { padding: 15px; margin-bottom: 20px; background:white; border-radius: 10px; }
+        label { font-weight: bold; }
+        input, select, textarea {
+            width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px;
+        }
+        button {
+            padding: 12px 18px; background: green; color: white; border: none;
+            border-radius: 6px; cursor: pointer; margin-top: 10px;
+        }
+        button:hover { background: darkgreen; }
+        #map { width: 100%; height: 300px; margin-top: 10px; border-radius: 10px; }
+        table { width:100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border:1px solid #ccc; padding:10px; text-align:left; }
+        th { background:#e0f5e9; }
+    </style>
+
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+</head>
+<body>
+
+<h1>🌾 Farm Tracker Website</h1>
+
+<!-- 1. LANGUAGE SELECTION -->
+<div class="section">
+    <h2>1. Select Your Language</h2>
+    <select id="language">
+        <option>English</option>
+        <option>Hindi</option>
+        <option>Spanish</option>
+        <option>French</option>
+        <option>Chinese</option>
+    </select>
+</div>
+
+<!-- 2. FARM DETAILS -->
+<div class="section">
+    <h2>2. Enter Farm Details</h2>
+
+    <label for="farmerName">Farmer Name:</label>
+    <input type="text" id="farmerName" placeholder="Enter your name">
+
+    <label for="farmSize">Farm Size (acres/hectares):</label>
+    <input type="number" id="farmSize" placeholder="Enter farm size">
+
+    <label for="crops">Crops Grown:</label>
+    <input type="text" id="crops" placeholder="Enter crops you grow">
+</div>
+
+<!-- 3. FARM LOCATION (LEAFLET MAPS) -->
+<div class="section">
+    <h2>3. Detect Farm Location</h2>
+    <button onclick="getLocation()">📍 Detect My Location</button>
+    <div id="map"></div>
+    <p id="locationResult"></p>
+</div>
+
+<!-- 4. WEATHER DETECTION -->
+<div class="section">
+    <h2>4. Weather Conditions</h2>
+    <button onclick="getWeather()">🌤 Get Weather</button>
+    <p id="weatherResult"></p>
+</div>
+
+<!-- 5. FARM ACTIVITIES -->
+<div class="section">
+    <h2>5. Add Farm Activities</h2>
+
+    <label for="activity">Activity:</label>
+    <select id="activity">
+        <option>Irrigation</option>
+        <option>Sowing</option>
+        <option>Fertilizer Application</option>
+        <option>Pesticide Spraying</option>
+        <option>Harvesting</option>
+    </select>
+
+    <label for="activityDate">Date:</label>
+    <input type="date" id="activityDate">
+
+    <button onclick="addActivity()">Add Activity</button>
+
+    <table id="activityTable">
+        <tr><th>Activity</th><th>Date</th></tr>
+    </table>
+</div>
+
+<!-- 6. INVENTORY -->
+<div class="section">
+    <h2>6. Farm Inventory</h2>
+
+    <label for="itemName">Item Name:</label>
+    <input type="text" id="itemName" placeholder="Enter item name">
+
+    <label for="itemQuantity">Quantity:</label>
+    <input type="number" id="itemQuantity" placeholder="Enter quantity">
+
+    <button onclick="addInventory()">Add to Inventory</button>
+
+    <table id="inventoryTable">
+        <tr><th>Item</th><th>Quantity</th></tr>
+    </table>
+</div>
+
+<!-- 7. HELP SECTION -->
+<div class="section">
+    <h2>7. Need Help?</h2>
+    <label for="helpText">Describe your issue:</label>
+    <textarea id="helpText" placeholder="Enter your farm issue"></textarea>
+
+    <button onclick="giveHelp()">Get Help</button>
+
+    <p id="helpResult"></p>
+</div>
+
+<!-- Leaflet JS for Maps -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// ---------- LEAFLET MAP + LOCATION ----------
+let lat = 0, lon = 0, map;
+
+function getLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(showPosition);
+    } else {
+        alert("Your device does not support GPS.");
+    }
+}
+
+function showPosition(position) {
+    lat = position.coords.latitude;
+    lon = position.coords.longitude;
+
+    document.getElementById("locationResult").innerHTML =
+        "Latitude: " + lat + "<br>Longitude: " + lon;
+
+    map = L.map('map').setView([lat, lon], 15);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    L.marker([lat, lon]).addTo(map)
+        .bindPopup("Your Farm Location")
+        .openPopup();
+}
+
+// ---------- WEATHER (Your API Key) ----------
+const WEATHER_API_KEY = "d6a783de51193570b0228fb0903f0143";
+
+function getWeather() {
+    if (!lat || !lon) {
+        alert("Please detect your location first!");
+        return;
+    }
+
+    let url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${WEATHER_API_KEY}&units=metric`;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("weatherResult").innerHTML =
+                "Temperature: " + data.main.temp + "°C<br>" +
+                "Weather: " + data.weather[0].description + "<br>" +
+                "Humidity: " + data.main.humidity + "%";
+        });
+}
+
+// ---------- ACTIVITY TRACKER ----------
+function addActivity() {
+    let act = document.getElementById("activity").value;
+    let date = document.getElementById("activityDate").value;
+
+    let table = document.getElementById("activityTable");
+    let row = table.insertRow(-1);
+
+    row.insertCell(0).innerHTML = act;
+    row.insertCell(1).innerHTML = date;
+}
+
+// ---------- INVENTORY ----------
+function addInventory() {
+    let item = document.getElementById("itemName").value;
+    let qty = document.getElementById("itemQuantity").value;
+
+    let table = document.getElementById("inventoryTable");
+    let row = table.insertRow(-1);
+
+    row.insertCell(0).innerHTML = item;
+    row.insertCell(1).innerHTML = qty;
+}
+
+// ---------- HELP SYSTEM ----------
+function giveHelp() {
+    let issue = document.getElementById("helpText").value;
+
+    let tips = "General Safety Tips:<br>" +
+               "• Wear gloves and boots<br>" +
+               "• Store chemicals safely<br>" +
+               "• Keep tools organized<br>" +
+               "• Avoid working alone at night<br><br>";
+
+    let result = tips + "You asked: <b>" + issue + "</b><br>" +
+                 "Suggested Solution: Contact your nearest agriculture support center.";
+
+    document.getElementById("helpResult").innerHTML = result;
+}
+</script>
+
+</body>
+</html>
